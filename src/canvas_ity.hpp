@@ -3177,29 +3177,32 @@ void canvas::stroke_rectangle(
     float width,
     float height )
 {
-    if ( width == 0.0f && height == 0.0f )
+    // Degenerate point: nothing to draw (matches canvas behavior)
+    if (width == 0.0f && height == 0.0f)
         return;
+
     lines.points.clear();
     lines.subpaths.clear();
-    if ( width == 0.0f || height == 0.0f )
-    {
-        lines.points.push_back( forward * xy( x, y ) );
-        lines.points.push_back( forward * xy( x + width, y + height ) );
-        subpath_data entry = { 2, false };
-        lines.subpaths.push_back( entry );
-    }
-    else
-    {
-        lines.points.push_back( forward * xy( x, y ) );
-        lines.points.push_back( forward * xy( x + width, y ) );
-        lines.points.push_back( forward * xy( x + width, y + height ) );
-        lines.points.push_back( forward * xy( x, y + height ) );
-        lines.points.push_back( forward * xy( x, y ) );
-        subpath_data entry = { 5, true };
-        lines.subpaths.push_back( entry );
-    }
+
+    // Always build a CLOSED rectangle subpath, even if one dimension is zero.
+    // This makes lineJoin apply at the "corners" (including the implicit
+    // start/end join), and prevents lineCap from applying.
+    lines.points.push_back(forward * xy(x,              y));
+    lines.points.push_back(forward * xy(x + width,      y));
+    lines.points.push_back(forward * xy(x + width, y + height));
+    lines.points.push_back(forward * xy(x,         y + height));
+
+    // Depending on your stroker, either:
+    //  - mark closed=true with count=4, OR
+    //  - append the start point again and use count=5.
+    // Your existing non-degenerate code used an explicit repeat, so keep that:
+    lines.points.push_back(forward * xy(x, y));
+
+    subpath_data entry = { 5, true }; // closed subpath
+    lines.subpaths.push_back(entry);
+
     stroke_lines();
-    render_main( stroke_brush );
+    render_main(stroke_brush);
 }
 
 bool canvas::set_font(
