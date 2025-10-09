@@ -159,6 +159,54 @@ public:
         canvas_ptr->add_color_stop(canvas_ity::stroke_style, offset, r, g, b, a);
     }
 
+    void set_radial_gradient_fill(float start_x, float start_y, float start_radius,
+                                  float end_x, float end_y, float end_radius) {
+        canvas_ptr->set_radial_gradient(canvas_ity::fill_style, start_x, start_y, start_radius,
+                                       end_x, end_y, end_radius);
+    }
+
+    void set_radial_gradient_stroke(float start_x, float start_y, float start_radius,
+                                    float end_x, float end_y, float end_radius) {
+        canvas_ptr->set_radial_gradient(canvas_ity::stroke_style, start_x, start_y, start_radius,
+                                       end_x, end_y, end_radius);
+    }
+
+    void set_pattern_fill(uintptr_t buffer_ptr, int width, int height, int stride, int repetition) {
+        if (buffer_ptr == 0 || width <= 0 || height <= 0) {
+            return;
+        }
+        
+        canvas_ity::repetition_style rep_style;
+        switch (repetition) {
+            case 0: rep_style = canvas_ity::repeat; break;
+            case 1: rep_style = canvas_ity::repeat_x; break;
+            case 2: rep_style = canvas_ity::repeat_y; break;
+            case 3: rep_style = canvas_ity::no_repeat; break;
+            default: rep_style = canvas_ity::repeat; break;
+        }
+        
+        unsigned char* image_buffer = reinterpret_cast<unsigned char*>(buffer_ptr);
+        canvas_ptr->set_pattern(canvas_ity::fill_style, image_buffer, width, height, stride, rep_style);
+    }
+
+    void set_pattern_stroke(uintptr_t buffer_ptr, int width, int height, int stride, int repetition) {
+        if (buffer_ptr == 0 || width <= 0 || height <= 0) {
+            return;
+        }
+        
+        canvas_ity::repetition_style rep_style;
+        switch (repetition) {
+            case 0: rep_style = canvas_ity::repeat; break;
+            case 1: rep_style = canvas_ity::repeat_x; break;
+            case 2: rep_style = canvas_ity::repeat_y; break;
+            case 3: rep_style = canvas_ity::no_repeat; break;
+            default: rep_style = canvas_ity::repeat; break;
+        }
+        
+        unsigned char* image_buffer = reinterpret_cast<unsigned char*>(buffer_ptr);
+        canvas_ptr->set_pattern(canvas_ity::stroke_style, image_buffer, width, height, stride, rep_style);
+    }
+
     // Composite operation
     void set_global_composite_operation(int op) {
         switch (op) {
@@ -195,6 +243,31 @@ public:
 
     void restore() {
         canvas_ptr->restore();
+    }
+
+    void set_transform(float a, float b, float c, float d, float e, float f) {
+        canvas_ptr->set_transform(a, b, c, d, e, f);
+    }
+
+    // Clipping
+    void clip() {
+        canvas_ptr->clip();
+    }
+
+    // Compositing
+    void set_global_alpha(float alpha) {
+        canvas_ptr->set_global_alpha(alpha);
+    }
+
+    // Image drawing
+    void draw_image(uintptr_t buffer_ptr, int width, int height, int stride,
+                   float x, float y, float to_width, float to_height) {
+        if (buffer_ptr == 0 || width <= 0 || height <= 0) {
+            return;
+        }
+        
+        unsigned char* image_buffer = reinterpret_cast<unsigned char*>(buffer_ptr);
+        canvas_ptr->draw_image(image_buffer, width, height, stride, x, y, to_width, to_height);
     }
 
     // Canvas management
@@ -307,16 +380,27 @@ EMSCRIPTEN_BINDINGS(canvas_ity_module) {
         // Gradient methods
         .function("set_linear_gradient_fill", &CanvasItyWrapper::set_linear_gradient_fill)
         .function("set_linear_gradient_stroke", &CanvasItyWrapper::set_linear_gradient_stroke)
+        .function("set_radial_gradient_fill", &CanvasItyWrapper::set_radial_gradient_fill)
+        .function("set_radial_gradient_stroke", &CanvasItyWrapper::set_radial_gradient_stroke)
         .function("add_color_stop_fill", &CanvasItyWrapper::add_color_stop_fill)
         .function("add_color_stop_stroke", &CanvasItyWrapper::add_color_stop_stroke)
+        .function("set_pattern_fill", &CanvasItyWrapper::set_pattern_fill)
+        .function("set_pattern_stroke", &CanvasItyWrapper::set_pattern_stroke)
         // Composite operation
         .function("set_global_composite_operation", &CanvasItyWrapper::set_global_composite_operation)
         // Transform methods
         .function("translate", &CanvasItyWrapper::translate)
         .function("rotate", &CanvasItyWrapper::rotate)
         .function("scale", &CanvasItyWrapper::scale)
+        .function("set_transform", &CanvasItyWrapper::set_transform)
         .function("save", &CanvasItyWrapper::save)
         .function("restore", &CanvasItyWrapper::restore)
+        // Clipping
+        .function("clip", &CanvasItyWrapper::clip)
+        // Compositing
+        .function("set_global_alpha", &CanvasItyWrapper::set_global_alpha)
+        // Image drawing
+        .function("draw_image", &CanvasItyWrapper::draw_image)
         // Canvas management
         .function("clear_canvas", &CanvasItyWrapper::clear_canvas)
         .function("getImageData", &CanvasItyWrapper::getImageData)
@@ -440,6 +524,30 @@ extern "C" {
     }
 
     EMSCRIPTEN_KEEPALIVE
+    void set_radial_gradient_fill(float start_x, float start_y, float start_radius,
+                                  float end_x, float end_y, float end_radius) {
+        if (canvas) canvas->set_radial_gradient_fill(start_x, start_y, start_radius,
+                                                     end_x, end_y, end_radius);
+    }
+
+    EMSCRIPTEN_KEEPALIVE
+    void set_radial_gradient_stroke(float start_x, float start_y, float start_radius,
+                                    float end_x, float end_y, float end_radius) {
+        if (canvas) canvas->set_radial_gradient_stroke(start_x, start_y, start_radius,
+                                                       end_x, end_y, end_radius);
+    }
+
+    EMSCRIPTEN_KEEPALIVE
+    void set_pattern_fill(uintptr_t buffer_ptr, int width, int height, int stride, int repetition) {
+        if (canvas) canvas->set_pattern_fill(buffer_ptr, width, height, stride, repetition);
+    }
+
+    EMSCRIPTEN_KEEPALIVE
+    void set_pattern_stroke(uintptr_t buffer_ptr, int width, int height, int stride, int repetition) {
+        if (canvas) canvas->set_pattern_stroke(buffer_ptr, width, height, stride, repetition);
+    }
+
+    EMSCRIPTEN_KEEPALIVE
     void set_global_composite_operation(int op) {
         if (canvas) canvas->set_global_composite_operation(op);
     }
@@ -462,6 +570,33 @@ extern "C" {
     EMSCRIPTEN_KEEPALIVE
     void set_line_dash_offset(float offset) {
         if (canvas) canvas->set_line_dash_offset(offset);
+    }
+
+    // Transform C-style API
+    EMSCRIPTEN_KEEPALIVE
+    void set_transform(float a, float b, float c, float d, float e, float f) {
+        if (canvas) canvas->set_transform(a, b, c, d, e, f);
+    }
+
+    // Clipping C-style API
+    EMSCRIPTEN_KEEPALIVE
+    void clip() {
+        if (canvas) canvas->clip();
+    }
+
+    // Compositing C-style API
+    EMSCRIPTEN_KEEPALIVE
+    void set_global_alpha(float alpha) {
+        if (canvas) canvas->set_global_alpha(alpha);
+    }
+
+    // Image drawing C-style API
+    EMSCRIPTEN_KEEPALIVE
+    void draw_image(uintptr_t buffer_ptr, int width, int height, int stride,
+                   float x, float y, float to_width, float to_height) {
+        if (canvas) {
+            canvas->draw_image(buffer_ptr, width, height, stride, x, y, to_width, to_height);
+        }
     }
 
     // Text rendering C-style API
