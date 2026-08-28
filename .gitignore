@@ -1,0 +1,5 @@
+.DS_Store
+.opencode/
+bench/build/
+bench/results/
+bench/base/
